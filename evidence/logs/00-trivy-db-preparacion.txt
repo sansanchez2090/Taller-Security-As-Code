@@ -1,0 +1,12 @@
+# 2026-11-28 14:18:26 -0500 · rama: feature/security-lab · commit: 7a65963
+
+PS> trivy --version
+Version: 0.76.2
+# exit code: 0
+
+PS> trivy image --download-db-only --no-progress
+2026-11-28T14:18:26-05:00	INFO	[vulndb] Need to update DB
+2026-11-28T14:18:26-05:00	INFO	[vulndb] Downloading vulnerability DB...
+2026-11-28T14:18:26-05:00	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-11-28T14:18:49-05:00	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+# exit code: 0

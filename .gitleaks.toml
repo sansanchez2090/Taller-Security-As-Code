@@ -1,0 +1,22 @@
+# Configuración de Gitleaks del laboratorio.
+#
+# Se EXTIENDE la configuración por defecto (no se desactiva ninguna regla).
+# Motivo: la regla por defecto `github-pat` exige entropía de Shannon >= 3.0 y
+# descarta valores de relleno como "ghp_000...0" (entropía ~0.67). Esos valores
+# no son explotables, pero normalizan la práctica de escribir tokens literales en
+# el código y suelen ser sustituidos más tarde por tokens reales.
+# Esta regla adicional marca cualquier valor con formato de GitHub PAT clásico,
+# tenga o no entropía alta. Coste asumido: posibles falsos positivos con ejemplos
+# en documentación, que deben gestionarse con excepciones acotadas (.gitleaksignore).
+
+title = "security-as-code-lab"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "github-pat-any-entropy"
+description = "Valor con formato de GitHub Personal Access Token (ghp_) sin umbral de entropía"
+regex = '''ghp_[0-9a-zA-Z]{36}'''
+keywords = ["ghp_"]
+tags = ["github", "token", "lab-hardening"]
