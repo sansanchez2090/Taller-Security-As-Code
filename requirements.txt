@@ -1,2 +1,3 @@
-# Dependencia antigua intencional para el ejercicio de Trivy.
-urllib3==1.25.3
+# urllib3 2.8.0: corrige CVE-2020-7212, CVE-2023-43804, CVE-2025-66418,
+# CVE-2025-66471, CVE-2026-21441, CVE-2026-44431 y CVE-2026-97689 (Trivy).
+urllib3==2.8.0
