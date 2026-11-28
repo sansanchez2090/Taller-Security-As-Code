@@ -6,31 +6,46 @@ on:
   push:
     branches: [ "main" ]
 
-permissions:
-  contents: read
+# Mínimo privilegio: el token no tiene permisos por defecto; cada job pide solo
+# lo que necesita.
+permissions: {}
+
+# Todas las acciones se fijan por SHA de commit completo (las etiquetas son
+# mutables: en marzo de 2026 se secuestraron 76 etiquetas de trivy-action,
+# CVE-2026-33634). La versión legible va en el comentario.
 
 jobs:
   gitleaks:
     name: Detectar secretos
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read   # listar los commits del PR; sin escritura
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Sin comentarios en el PR: evita pedir pull-requests: write.
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
   checkov:
     name: Analizar Terraform
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
       - name: Checkov
-        uses: bridgecrewio/checkov-action@v12
+        uses: bridgecrewio/checkov-action@a32f8b5c5c7c958bc38947c65dfe139debaf0607 # v12.3140.0
         with:
           directory: infra
           framework: terraform
@@ -38,16 +53,35 @@ jobs:
   trivy:
     name: Analizar imagen
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
       - name: Construir imagen
         run: docker build -t security-as-code-lab:${{ github.sha }} .
-      - name: Escanear imagen
-        uses: aquasecurity/trivy-action@0.28.0
+      # 1) Informe completo (no bloqueante): muestra TODAS las HIGH/CRITICAL,
+      #    incluidas las de la imagen base que aún no tienen parche.
+      - name: Escanear imagen (informe completo)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: security-as-code-lab:${{ github.sha }}
           format: table
           vuln-type: os,library
           severity: HIGH,CRITICAL
+          exit-code: '0'
+          version: v0.70.0
+      # 2) Puerta de calidad (bloqueante): falla si hay HIGH/CRITICAL con
+      #    versión corregida disponible, es decir, accionables por el equipo.
+      - name: Escanear imagen (puerta, solo vulnerabilidades con parche)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: security-as-code-lab:${{ github.sha }}
+          format: table
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '1'
+          version: v0.70.0
