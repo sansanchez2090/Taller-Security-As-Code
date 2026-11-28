@@ -1,7 +1,7 @@
 # Informe individual — Laboratorio Security as Code
 
 ## 1. Datos de entrega
-- Nombre: **[PENDIENTE: tu nombre completo]**
+- Nombre: Santiago Sánchez
 - Repositorio: repositorio **propio** en GitHub, en lugar de un fork (ver 1.3): https://github.com/sansanchez2090/Taller-Security-As-Code
 - Rama de trabajo: `feature/security-lab` (creada desde `main` en `7a65963`)
 - Pull Request: #1 `feature/security-lab` → `main`: https://github.com/sansanchez2090/Taller-Security-As-Code/pull/1
