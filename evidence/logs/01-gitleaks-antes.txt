@@ -1,0 +1,68 @@
+# 2026-11-28 14:15:54 -0500 · rama: feature/security-lab · commit: 7a65963
+
+# Parte A: configuracion POR DEFECTO de gitleaks
+
+PS> gitleaks version
+8.30.1
+# exit code: 0
+
+PS> gitleaks dir . -v --redact --no-banner
+2:15PM INF scanned ~18575 bytes (18.58 KB) in 529ms
+2:16PM INF no leaks found
+# exit code: 0
+
+PS> gitleaks git . -v --redact --no-banner
+2:16PM INF 3 commits scanned.
+2:16PM INF scanned ~11881 bytes (11.88 KB) in 1.11s
+2:16PM INF no leaks found
+# exit code: 0
+
+# Diagnostico: por que no reporta nada -> traza de la regla
+
+PS> gitleaks dir src/config.py --no-banner --log-level trace
+2:16PM DBG using github.com/wasilibs/go-re2 regex engine
+2:16PM DBG unable to load gitleaks config from src\config.py\.gitleaks.toml since --source=src/config.py is a file, using default config
+2:16PM TRC scanning path path=src/config.py
+2:16PM TRC skipping finding: low entropy entropy=0.6689956 finding=ghp_[REDACTADO] path=src/config.py rule-id=generic-api-key
+2:16PM TRC skipping finding: low entropy entropy=0.6689956 finding=ghp_[REDACTADO] path=src/config.py rule-id=github-pat
+2:16PM INF scanned ~287 bytes (287 bytes) in 35.8ms
+2:16PM INF no leaks found
+# exit code: 0
+
+# 2026-11-28 14:16:07 -0500 · rama: feature/security-lab · commit: 7a65963
+
+# Parte B: mismo estado sin corregir + .gitleaks.toml del repo (extiende reglas por defecto, sin entropia minima para ghp_)
+
+PS> gitleaks dir . -v --redact --no-banner
+Finding:     APP_API_TOKEN = "REDACTED
+Secret:      REDACTED
+RuleID:      github-pat-any-entropy
+Entropy:     0.668996
+Tags:        [github token lab-hardening]
+File:        src/config.py
+Line:        5
+Fingerprint: src/config.py:github-pat-any-entropy:5
+
+2:16PM INF scanned ~17226 bytes (17.23 KB) in 96.3ms
+2:16PM WRN leaks found: 1
+# exit code: 1
+
+PS> gitleaks git . -v --redact --no-banner
+Finding:     APP_API_TOKEN = "REDACTED
+Secret:      REDACTED
+RuleID:      github-pat-any-entropy
+Entropy:     0.668996
+Tags:        [github token lab-hardening]
+File:        src/config.py
+Line:        5
+Commit:      74b291acea4169810f5dbe7d96dd4c8b6e7c3b50
+Author:      [REDACTADO: dato personal]
+Email:       [REDACTADO: dato personal]
+Date:        2026-11-20T16:23:15Z
+Fingerprint: 74b291acea4169810f5dbe7d96dd4c8b6e7c3b50:src/config.py:github-pat-any-entropy:5
+Link:        https://github.com/sansanchez2090/Taller-Security-As-Code/blob/74b291acea4169810f5dbe7d96dd4c8b6e7c3b50/src/config.py#L5
+
+2:16PM INF 3 commits scanned.
+2:16PM INF scanned ~11881 bytes (11.88 KB) in 560ms
+2:16PM WRN leaks found: 1
+# exit code: 1
