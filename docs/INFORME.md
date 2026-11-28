@@ -2,7 +2,7 @@
 
 ## 1. Datos de entrega
 - Nombre: **[PENDIENTE: tu nombre completo]**
-- Repositorio (fork): **[PENDIENTE: URL pública de tu fork]**
+- Repositorio: repositorio **propio** en GitHub, en lugar de un fork (ver 1.3). **[PENDIENTE: URL pública del repositorio]**
 - Rama de trabajo: `feature/security-lab` (creada desde `main` en `7a65963`)
 - Pull Request: **[PENDIENTE: URL del Pull Request `feature/security-lab` → `main`]**
 - Fecha de ejecución del laboratorio: 2026-11-28
@@ -29,7 +29,7 @@ $ git status
 On branch main
 Your branch is up to date with 'origin/main'.
 Untracked files:
-        INFORME.md          <- plantilla local sin versionar; no forma parte de la entrega
+        INFORME.md          <- plantilla local sin versionar; se eliminó después y no forma parte de la entrega
 
 $ git log --oneline -5
 7a65963 Update INFORME.md
@@ -47,11 +47,25 @@ Se creó la rama con `git switch -c feature/security-lab`. El trabajo se dividi�
 | `902a7bc` | `fix(deps)`: `urllib3` 2.8.0 e imagen endurecida (Actividad 3) |
 | `07cbbd2` | `lab: add post-remediation evidence`: evidencias DESPUÉS |
 | `bf7e17c` | `ci`: acciones fijadas por SHA, token de mínimo privilegio y puerta de Trivy (Actividad 4) |
-| *(siguiente)* | Este informe |
+| `b2e5f63` y siguientes | Este informe |
 
 Ningún commit introduce credenciales. El valor con formato de token sigue en el commit heredado `74b291a`; la sección 3.1 explica por qué y qué se haría en un caso real.
 
 **Sobre las evidencias.** Cada PNG de `evidence/` se generó a partir de la salida real de consola, guardada también como texto en `evidence/logs/*.txt`. Cada log empieza con la fecha, la rama y el commit. Solo se enmascararon dos tipos de dato, siempre de forma visible: (a) valores con formato `ghp_…`, como `ghp_[REDACTADO]`, porque el log de traza de Gitleaks no respeta `--redact`; (b) los campos `Author`/`Email` del commit original, como `[REDACTADO: dato personal]`.
+
+### 1.3 Repositorio propio en lugar de fork
+
+El README indica hacer un *fork*. En su lugar se usó un **repositorio propio en GitHub**, creado vacío, con el mismo historial que el original:
+
+1. Se comprobó que el remoto `origin` estaba vacío (`git ls-remote origin` sin referencias) y que `main` local apuntaba al commit base original `7a65963`.
+2. `git push -u origin main` publicó `main` exactamente en ese commit, sin ningún cambio del laboratorio. Es la línea base contra la que se compara el PR.
+3. `git push -u origin feature/security-lab` publicó la rama del laboratorio.
+4. Se abrió el Pull Request `feature/security-lab` → `main` dentro del mismo repositorio.
+
+Consecuencias:
+- El flujo de revisión y la ejecución del workflow son los mismos que en un fork: el PR es interno y el workflow corre con el `GITHUB_TOKEN` del propio repositorio.
+- No hay relación de fork con el repositorio del curso. Por eso no aplica la restricción de GitHub que deja el token en solo lectura para PRs desde forks.
+- El historial heredado (incluido el commit `74b291a` con el token ficticio) se publica tal cual, sin reescribirlo (ver 5.1).
 
 ## 2. Análisis inicial
 
@@ -205,7 +219,7 @@ Evidencias: `evidence/07-github-actions.png` y `evidence/08-pull-request.png` **
 
 ## 5. Decisiones del desarrollador
 
-1. **No reescribir el historial Git** (recomendación del procedimiento de Gitleaks y del README para incidentes reales). Con `git filter-repo` se podría eliminar `74b291a`, pero eso cambia el hash de todos los commits, rompe la relación del fork con el repositorio original y con el PR, y destruye la trazabilidad que el laboratorio evalúa. Como el valor es ficticio y no concede acceso a nada, el riesgo real es nulo. Se deja documentado en lugar de ocultarlo con un `.gitleaksignore`. En un caso real el orden sería: revocar y rotar → evaluar el uso indebido → limpiar el historial de forma coordinada.
+1. **No reescribir el historial Git** (recomendación del procedimiento de Gitleaks y del README para incidentes reales). Con `git filter-repo` se podría eliminar `74b291a`, pero eso cambia el hash de todos los commits, deja de coincidir con el historial del repositorio original del curso, rompe el PR, y destruye la trazabilidad que el laboratorio evalúa. Como el valor es ficticio y no concede acceso a nada, el riesgo real es nulo. Se deja documentado en lugar de ocultarlo con un `.gitleaksignore`. En un caso real el orden sería: revocar y rotar → evaluar el uso indebido → limpiar el historial de forma coordinada.
 2. **Endurecer Gitleaks en lugar de aceptar el "no leaks found".** El resultado inicial en verde era un falso negativo. En vez de "inyectar" un token de alta entropía para que el escáner lo viera, o de ignorar el problema, se añadió una regla que extiende la configuración por defecto. Coste asumido: posibles falsos positivos con ejemplos `ghp_…` en documentación, que se gestionarían con excepciones por *fingerprint*.
 3. **Excepciones de Checkov acotadas y visibles** (`CKV_AWS_18`, `CKV_AWS_144`, `CKV2_AWS_62`), en lugar de crear infraestructura de relleno (un bucket de logs, una réplica, un topic SNS) solo para obtener cero alertas, lo que añadiría coste y superficie de ataque sin un requisito que lo justifique. También se descartó `--skip-check` en la línea de comandos o en el workflow, porque aplicaría la excepción a todos los recursos.
 4. **No cambiar la imagen base ni fijarla por digest en esta entrega.** Una imagen *distroless* o `-alpine` reduciría la mayoría de las 53 CVE de Debian, pero cambia la libc y las herramientas disponibles, y requiere pruebas que exceden el alcance del laboratorio. Fijar por digest mejora la reproducibilidad, pero congela las vulnerabilidades si no se acompaña de un bot de actualización (Dependabot/Renovate). Quedan como recomendación.
