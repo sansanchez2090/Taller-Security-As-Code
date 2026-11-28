@@ -1,0 +1,53 @@
+# 2026-11-28 14:23:59 -0500 · rama: feature/security-lab · commit: fa2ab41
+
+PS> gitleaks version
+8.30.1
+# exit code: 0
+
+# 1) Arbol de trabajo actual
+
+PS> gitleaks dir . -v --redact --no-banner
+2:24PM INF scanned ~113714 bytes (113.71 KB) in 109ms
+2:24PM INF no leaks found
+# exit code: 0
+
+# 2) Historial completo: el token sigue en el commit 74b291a (borrarlo del HEAD no limpia el historial)
+
+PS> gitleaks git . -v --redact --no-banner
+Finding:     APP_API_TOKEN = "REDACTED
+Secret:      REDACTED
+RuleID:      github-pat-any-entropy
+Entropy:     0.668996
+Tags:        [github token lab-hardening]
+File:        src/config.py
+Line:        5
+Commit:      74b291acea4169810f5dbe7d96dd4c8b6e7c3b50
+Author:      [REDACTADO: dato personal]
+Email:       [REDACTADO: dato personal]
+Date:        2026-11-20T16:23:15Z
+Fingerprint: 74b291acea4169810f5dbe7d96dd4c8b6e7c3b50:src/config.py:github-pat-any-entropy:5
+Link:        https://github.com/sansanchez2090/Taller-Security-As-Code/blob/74b291acea4169810f5dbe7d96dd4c8b6e7c3b50/src/config.py#L5
+
+2:24PM INF 5 commits scanned.
+2:24PM INF scanned ~110017 bytes (110.02 KB) in 1.25s
+2:24PM WRN leaks found: 1
+# exit code: 1
+
+# 3) Solo los commits nuevos de la rama (lo que analiza CI en el Pull Request)
+
+PS> gitleaks git . -v --redact --no-banner --log-opts=main..HEAD
+2:24PM INF 2 commits scanned.
+2:24PM INF scanned ~98136 bytes (98.14 KB) in 1.18s
+2:24PM INF no leaks found
+# exit code: 0
+
+# 4) Prueba local de la app con variable de entorno de ejemplo (no es una credencial)
+
+PS> python src/app.py
+APP_API_TOKEN no está configurado.
+# exit code: 1
+
+PS> set APP_API_TOKEN=valor-local-no-versionado&& python src/app.py
+Aplicación de demostración iniciada.
+Token configurado: sí
+# exit code: 0
