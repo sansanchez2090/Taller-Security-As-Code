@@ -2,9 +2,9 @@
 
 ## 1. Datos de entrega
 - Nombre: **[PENDIENTE: tu nombre completo]**
-- Repositorio: repositorio **propio** en GitHub, en lugar de un fork (ver 1.3). **[PENDIENTE: URL pública del repositorio]**
+- Repositorio: repositorio **propio** en GitHub, en lugar de un fork (ver 1.3): https://github.com/sansanchez2090/Taller-Security-As-Code
 - Rama de trabajo: `feature/security-lab` (creada desde `main` en `7a65963`)
-- Pull Request: **[PENDIENTE: URL del Pull Request `feature/security-lab` → `main`]**
+- Pull Request: #1 `feature/security-lab` → `main`: https://github.com/sansanchez2090/Taller-Security-As-Code/pull/1
 - Fecha de ejecución del laboratorio: 2026-11-28
 
 ### 1.1 Entorno local
@@ -211,11 +211,18 @@ El workflow se dispara con `pull_request` hacia `main` y con `push` a `main`. Lo
 
 | Job | Estado inicial (análisis del workflow y del código originales) | Esperado tras las correcciones | Resultado real en GitHub |
 |---|---|---|---|
-| gitleaks | **Verde engañoso**: en un PR solo analiza los commits nuevos, y con la regla por defecto tampoco detectaba el token (falso negativo por entropía). | Verde: los commits del PR no añaden secretos, y la eliminación de una línea no es un hallazgo. | **[PENDIENTE: resultado]** |
-| checkov | Rojo: 12 políticas fallidas. | Verde: 19 aprobadas y 3 omitidas con justificación. | **[PENDIENTE: resultado]** |
-| trivy | Rojo: no resuelve `trivy-action@0.28.0`. Si la resolviera, fallaría por las 63 HIGH. | Verde en la puerta (0 HIGH con parche), con 53 HIGH sin parche visibles en el informe. | **[PENDIENTE: resultado]** |
+| gitleaks | **Verde engañoso**: en un PR solo analiza los commits nuevos, y con la regla por defecto tampoco detectaba el token (falso negativo por entropía). | Verde: los commits del PR no añaden secretos, y la eliminación de una línea no es un hallazgo. | ✅ **Success**: job "Detectar secretos", 9 s |
+| checkov | Rojo: 12 políticas fallidas. | Verde: 19 aprobadas y 3 omitidas con justificación. | ✅ **Success**: job "Analizar Terraform", 17 s |
+| trivy | Rojo: no resuelve `trivy-action@0.28.0`. Si la resolviera, fallaría por las 63 HIGH. | Verde en la puerta (0 HIGH con parche), con las HIGH sin parche visibles en el paso de informe. | ✅ **Success**: job "Analizar imagen", 35 s |
 
-Evidencias: `evidence/07-github-actions.png` y `evidence/08-pull-request.png` **[PENDIENTE: capturas del navegador]**.
+**Resultado real:** ejecución **#2** del workflow "Security as Code" (`security.yml`), disparada por el evento `pull_request` al abrir el PR #1 desde `feature/security-lab`. Estado global **Success**, duración total 38 s, con 1 artefacto generado. En el PR, GitHub muestra "All checks have passed — 3 successful checks" y "No conflicts with base branch".
+
+Interpretación:
+- El verde se obtuvo **sin desactivar ningún control**: Gitleaks usa la regla endurecida, Checkov respeta solo las 3 excepciones por recurso y la puerta de Trivy sigue fallando ante cualquier HIGH/CRITICAL con parche.
+- Las capturas no muestran el detalle de los logs de cada paso. Por eso el número exacto de HIGH sin parche que listó el paso de informe de Trivy en CI no queda evidenciado aquí. Puede diferir del local (53), porque CI usa Trivy v0.70.0 y la base de datos vigente en el momento de la ejecución.
+- Que el job de Gitleaks esté en verde **no** significa que el historial esté limpio: en un PR solo analiza los commits del PR, y el token ficticio sigue en `74b291a` (sección 3.1).
+
+Evidencias: [`evidence/07-github-actions.png`](../evidence/07-github-actions.png) (resumen de la ejecución) y [`evidence/08-pull-request.png`](../evidence/08-pull-request.png) (estado de checks del PR).
 
 ## 5. Decisiones del desarrollador
 
@@ -237,8 +244,8 @@ Evidencias: `evidence/07-github-actions.png` y `evidence/08-pull-request.png` **
 | 04 | [`evidence/04-gitleaks-despues.png`](../evidence/04-gitleaks-despues.png) | Gitleaks después + prueba local de la app |
 | 05 | [`evidence/05-checkov-despues.png`](../evidence/05-checkov-despues.png) | Checkov después: 19 aprobadas / 0 fallidas / 3 omitidas con justificación |
 | 06 | [`evidence/06-trivy-despues.png`](../evidence/06-trivy-despues.png) | Trivy después: Python 0, Debian 53 (sin parche) |
-| 07 | `evidence/07-github-actions.png` | **[PENDIENTE: captura de la pestaña Actions]** |
-| 08 | `evidence/08-pull-request.png` | **[PENDIENTE: captura del Pull Request]** |
+| 07 | [`evidence/07-github-actions.png`](../evidence/07-github-actions.png) | GitHub Actions: ejecución #2 en Success, con los 3 jobs en verde |
+| 08 | [`evidence/08-pull-request.png`](../evidence/08-pull-request.png) | PR #1: "All checks have passed — 3 successful checks" |
 
 Los logs de texto equivalentes están en `evidence/logs/`.
 
@@ -248,10 +255,8 @@ Los logs de texto equivalentes están en `evidence/logs/`.
 ![Checkov después](../evidence/05-checkov-despues.png)
 ![Trivy antes](../evidence/03-trivy-antes.png)
 ![Trivy después](../evidence/06-trivy-despues.png)
-<!-- Descomentar cuando existan las capturas:
 ![GitHub Actions](../evidence/07-github-actions.png)
 ![Pull Request](../evidence/08-pull-request.png)
--->
 
 ## 7. Reflexión
 
